@@ -1,0 +1,21 @@
+#!/bin/sh
+# Active/désactive l'inertie des fenêtres. Usage : window-inertia [on|off|toggle|status]
+SCRIPT="$(dirname "$(readlink -f "$0")")/window_inertia.py"
+AUTOSTART="$HOME/.config/autostart/window-inertia.desktop"
+running() { pgrep -u "$(id -u)" -f "$SCRIPT" >/dev/null; }
+start() {
+  running || setsid /usr/bin/python3 "$SCRIPT" >/dev/null 2>&1 </dev/null &
+  mkdir -p "$(dirname "$AUTOSTART")"
+  printf '[Desktop Entry]\nType=Application\nName=Window Inertia\nExec=/usr/bin/python3 %s\nX-GNOME-Autostart-enabled=true\n' "$SCRIPT" > "$AUTOSTART"
+}
+stop() { pkill -u "$(id -u)" -f "$SCRIPT"; rm -f "$AUTOSTART"; }
+case "${1:-toggle}" in
+  on) start ;;
+  off) stop ;;
+  toggle) if running; then stop; else start; fi ;;
+  status) running && echo on || echo off; exit ;;
+  *) echo "usage: window-inertia [on|off|toggle|status]" >&2; exit 1 ;;
+esac
+sleep 0.3
+s=$(running && echo on || echo off); echo "inertie : $s"
+command -v notify-send >/dev/null && notify-send -t 1500 "Inertie des fenêtres" "$s"
